@@ -104,6 +104,7 @@ public class EarthquakeEntity extends Entity implements SpellEntity.Spawned {
     @Override
     public void onTrackedDataSet(TrackedData<?> data) {
         super.onTrackedDataSet(data);
+        if (!this.getWorld().isClient()) return;
         var rawSpellId = this.getDataTracker().get(SPELL_ID_TRACKER);
         if (rawSpellId != null && !rawSpellId.isEmpty()) {
             this.spellId = Identifier.of(rawSpellId);

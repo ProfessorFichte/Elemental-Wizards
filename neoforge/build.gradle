@@ -148,8 +148,8 @@ publishMods {
         client = true
         server = true
         changelogType = "markdown"
-        requires("spell-engine", "more-rpg-library", "wizards")
-        optional("armory-rpg-series", "arsenal-rpg-series", "mrpgc-skill-tree")
+        requires("armor-model-api", "more-rpg-library", "spell-engine", "spell-power", "wizards")
+        optional("armory-rpg-series", "arsenal-rpg-series", "lne-wizards", "mrpgc-skill-tree")
     }
 
     modrinth {
@@ -157,12 +157,14 @@ publishMods {
         projectId = providers.environmentVariable("MODRINTH_PROJECT_ID").orElse(providers.environmentVariable("MODRINTH_PROJECT_RAW_ID"))
         accessToken = providers.environmentVariable("MODRINTH_API_KEY")
         minecraftVersions.add(project.minecraft_version)
-        requires { slug = "spell-engine" }
+        requires { slug = "armor-model-api" }
         requires { slug = "more-rpg-library" }
+        requires { slug = "spell-engine" }
+        requires { slug = "spell-power" }
         requires { slug = "wizards" }
-        optional { slug = "lne-wizards" }
         optional { slug = "armory-rpg-series" }
         optional { slug = "arsenal-rpg-series" }
+        optional { slug = "lne-wizards" }
         optional { slug = "more-rpg-classes-skill-tree" }
     }
 

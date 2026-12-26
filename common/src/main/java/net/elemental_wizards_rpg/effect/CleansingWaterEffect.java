@@ -29,8 +29,8 @@ public class CleansingWaterEffect extends StatusEffect {
                 world.addParticle(ParticleTypes.LARGE_SMOKE,1,1,1,2,2,2);
             }else{
                 if (world instanceof ServerWorld serverWorld) {
-                    serverWorld.spawnParticles(MoreSpellParticles.WATER_MIST.type(),1,1,1,4,2,2,2,2);
-                    serverWorld.spawnParticles(ParticleTypes.LARGE_SMOKE,1,1,1,4,2,2,2,2);
+                    serverWorld.spawnParticles(MoreSpellParticles.WATER_MIST.type(),pLivingEntity.getX(),pLivingEntity.getBodyY(0.5),pLivingEntity.getZ(),10,0.3,0.5,0.3,0.05);
+                    serverWorld.spawnParticles(ParticleTypes.LARGE_SMOKE,pLivingEntity.getX(),pLivingEntity.getBodyY(0.5),pLivingEntity.getZ(),4,0.3,0.5,0.3,0.02);
                 }
             }
             pLivingEntity.extinguish();
@@ -41,8 +41,8 @@ public class CleansingWaterEffect extends StatusEffect {
                 world.addParticle(ParticleTypes.LARGE_SMOKE,1,1,1,2,2,2);
             }else{
                 if (world instanceof ServerWorld serverWorld) {
-                    serverWorld.spawnParticles(MoreSpellParticles.WATER_MIST.type(),1,1,1,4,2,2,2,2);
-                    serverWorld.spawnParticles(ParticleTypes.LARGE_SMOKE,1,1,1,4,2,2,2,2);
+                    serverWorld.spawnParticles(MoreSpellParticles.WATER_MIST.type(),pLivingEntity.getX(),pLivingEntity.getBodyY(0.5),pLivingEntity.getZ(),10,0.3,0.5,0.3,0.05);
+                    serverWorld.spawnParticles(ParticleTypes.LARGE_SMOKE,pLivingEntity.getX(),pLivingEntity.getBodyY(0.5),pLivingEntity.getZ(),4,0.3,0.5,0.3,0.02);
                 }
             }
             pLivingEntity.playSound(SoundEvents.BLOCK_FIRE_EXTINGUISH,2,1);

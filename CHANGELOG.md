@@ -3,6 +3,16 @@
 All notable changes to Elemental Wizards are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [3.2.4+1.21.1]
+
+### Fixed
+
+- Tidal Wave plays its full submerge, hidden and emerge phases again, some of them were skipped or cut short
+- Terra Earthquake's vertical reach now grows with the spell's range
+- Cleansing Water shows its mist and smoke particles on the player when it puts out fire
+- Fixed possible crashes with Terra Stone and the Avatar passive when their spell data is missing
+- Storm Draft's launch sound was silent because the sound file had the wrong name, it plays again now
+
 ## [3.2.3+1.21.1]
 
 ### Fixed

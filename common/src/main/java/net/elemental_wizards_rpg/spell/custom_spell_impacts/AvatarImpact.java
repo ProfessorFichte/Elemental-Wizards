@@ -28,9 +28,12 @@ public class AvatarImpact implements SpellHandlers.CustomImpact {
         double air_power = caster.getAttributeValue(MoreSpellSchools.AIR.attributeEntry);
         double earth_power = caster.getAttributeValue(MoreSpellSchools.EARTH.attributeEntry);
         double water_power = caster.getAttributeValue(MoreSpellSchools.WATER.attributeEntry);
-        RegistryEntry<Spell> air_spell = SpellRegistry.from(caster.getWorld()).getEntry(Identifier.of(MOD_ID, "avatar_passives/air_draft")).get();
-        RegistryEntry<Spell> earth_spell = SpellRegistry.from(caster.getWorld()).getEntry(Identifier.of(MOD_ID, "avatar_passives/earth_stoning")).get();
-        RegistryEntry<Spell> water_spell = SpellRegistry.from(caster.getWorld()).getEntry(Identifier.of(MOD_ID, "avatar_passives/water_undercurrent")).get();
+        RegistryEntry<Spell> air_spell = SpellRegistry.from(caster.getWorld()).getEntry(Identifier.of(MOD_ID, "avatar_passives/air_draft")).orElse(null);
+        RegistryEntry<Spell> earth_spell = SpellRegistry.from(caster.getWorld()).getEntry(Identifier.of(MOD_ID, "avatar_passives/earth_stoning")).orElse(null);
+        RegistryEntry<Spell> water_spell = SpellRegistry.from(caster.getWorld()).getEntry(Identifier.of(MOD_ID, "avatar_passives/water_undercurrent")).orElse(null);
+        if (air_spell == null || earth_spell == null || water_spell == null) {
+            return new SpellHandlers.ImpactResult(false, false);
+        }
         if(target instanceof LivingEntity){
             if (air_power >= earth_power && air_power >= water_power) {
                 SpellImpacts.performImpacts(caster.getWorld(), caster, target, target, air_spell,

@@ -81,6 +81,7 @@ public class TerraStoneEntity extends Entity implements SpellEntity.Spawned {
     @Override
     public void onTrackedDataSet(TrackedData<?> data) {
         super.onTrackedDataSet(data);
+        if (!this.getWorld().isClient()) return;
         var rawSpellId = this.getDataTracker().get(SPELL_ID_TRACKER);
         if (rawSpellId != null && !rawSpellId.isEmpty()) {
             this.spellId = Identifier.of(rawSpellId);
@@ -106,7 +107,9 @@ public class TerraStoneEntity extends Entity implements SpellEntity.Spawned {
 
     @Override
     protected void writeCustomDataToNbt(NbtCompound nbt) {
-        nbt.putString("SpellId", this.spellId.toString());
+        if (this.spellId != null) {
+            nbt.putString("SpellId", this.spellId.toString());
+        }
         if (this.ownerUuid != null) nbt.putUuid("Owner", this.ownerUuid);
         nbt.putInt("TimeToLive", this.timeToLive);
         nbt.putInt("Warmup", this.warmup);
