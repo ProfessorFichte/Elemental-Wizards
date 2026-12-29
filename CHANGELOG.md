@@ -3,6 +3,24 @@
 All notable changes to Elemental Wizards are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [3.2.5+1.21.1]
+
+### Added
+
+- Terra Circle can be cast without a target, the stones then rise around you
+
+### Changed
+
+- Tidal Wave, Twister and Terra Circle now deal their damage themselves instead of through a hidden helper spell. All spell modifiers for them work now: damage, crit, extra effects, duration, range, size and amount
+- Terra Circle places its 11 stones evenly, so trapped enemies no longer find a gap. Before that, three stones stood on the same spot
+- For datapacks: `helper/aqua_tidal_wave_impact`, `helper/wind_twister_impact` and `helper/terra_drip_circle_impact` are gone, use `aqua_tidal_wave`, `wind_twister` and `terra_drip_circle`. The Skill Tree Add-On needs version 1.3.2 or newer
+
+### Fixed
+
+- Twister no longer stands still when cast while looking straight up or down
+- Modifiers for Terra Earthquake now also change its hits, so Earthquake Concussion from the Skill Tree Add-On works
+- Modifiers for the Avatar passive now reach the air, earth and water effects it triggers
+
 ## [3.2.4+1.21.1]
 
 ### Fixed
