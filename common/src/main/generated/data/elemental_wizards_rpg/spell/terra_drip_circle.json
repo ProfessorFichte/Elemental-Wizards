@@ -66,149 +66,69 @@
   "target": {
     "type": "AIM",
     "aim": {
-      "required": true,
       "sticky": true
+    }
+  },
+  "deliver": {
+    "type": "CUSTOM",
+    "custom": {
+      "handler": "elemental_wizards_rpg:terra_circle"
     }
   },
   "impacts": [
     {
       "action": {
-        "type": "SPAWN",
-        "spawns": [
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.65,
+          "knockback": 0.0
+        }
+      },
+      "visuals": {
+        "particles": [
           {
-            "intent": "HARMFUL",
-            "entity_type_id": "elemental_wizards_rpg:terra_stone",
-            "time_to_live_seconds": 8,
-            "placement": {
-              "location_offset_by_look": 3.0,
-              "apply_yaw": true
-            }
-          },
-          {
-            "intent": "HARMFUL",
-            "entity_type_id": "elemental_wizards_rpg:terra_stone",
-            "time_to_live_seconds": 8,
-            "placement": {
-              "location_offset_by_look": 3.0,
-              "location_yaw_offset": 32.0,
-              "apply_yaw": true
-            }
-          },
-          {
-            "intent": "HARMFUL",
-            "entity_type_id": "elemental_wizards_rpg:terra_stone",
-            "time_to_live_seconds": 8,
-            "placement": {
-              "location_offset_by_look": 3.0,
-              "location_yaw_offset": 32.0,
-              "apply_yaw": true
-            }
-          },
-          {
-            "intent": "HARMFUL",
-            "entity_type_id": "elemental_wizards_rpg:terra_stone",
-            "time_to_live_seconds": 8,
-            "placement": {
-              "location_offset_by_look": 3.0,
-              "location_yaw_offset": 64.0,
-              "apply_yaw": true
-            }
-          },
-          {
-            "intent": "HARMFUL",
-            "entity_type_id": "elemental_wizards_rpg:terra_stone",
-            "time_to_live_seconds": 8,
-            "placement": {
-              "location_offset_by_look": 3.0,
-              "location_yaw_offset": 96.0,
-              "apply_yaw": true
-            }
-          },
-          {
-            "intent": "HARMFUL",
-            "entity_type_id": "elemental_wizards_rpg:terra_stone",
-            "time_to_live_seconds": 8,
-            "placement": {
-              "location_offset_by_look": 3.0,
-              "location_yaw_offset": 128.0,
-              "apply_yaw": true
-            }
-          },
-          {
-            "intent": "HARMFUL",
-            "entity_type_id": "elemental_wizards_rpg:terra_stone",
-            "time_to_live_seconds": 8,
-            "placement": {
-              "location_offset_by_look": 3.0,
-              "location_yaw_offset": 160.0,
-              "apply_yaw": true
-            }
-          },
-          {
-            "intent": "HARMFUL",
-            "entity_type_id": "elemental_wizards_rpg:terra_stone",
-            "time_to_live_seconds": 8,
-            "placement": {
-              "location_offset_by_look": 3.0,
-              "location_yaw_offset": 32.0,
-              "apply_yaw": true
-            }
-          },
-          {
-            "intent": "HARMFUL",
-            "entity_type_id": "elemental_wizards_rpg:terra_stone",
-            "time_to_live_seconds": 8,
-            "placement": {
-              "location_offset_by_look": 3.0,
-              "location_yaw_offset": -32.0,
-              "apply_yaw": true
-            }
-          },
-          {
-            "intent": "HARMFUL",
-            "entity_type_id": "elemental_wizards_rpg:terra_stone",
-            "time_to_live_seconds": 8,
-            "placement": {
-              "location_offset_by_look": 3.0,
-              "location_yaw_offset": -64.0,
-              "apply_yaw": true
-            }
-          },
-          {
-            "intent": "HARMFUL",
-            "entity_type_id": "elemental_wizards_rpg:terra_stone",
-            "time_to_live_seconds": 8,
-            "placement": {
-              "location_offset_by_look": 3.0,
-              "location_yaw_offset": -96.0,
-              "apply_yaw": true
-            }
-          },
-          {
-            "intent": "HARMFUL",
-            "entity_type_id": "elemental_wizards_rpg:terra_stone",
-            "time_to_live_seconds": 8,
-            "placement": {
-              "location_offset_by_look": 3.0,
-              "location_yaw_offset": -128.0,
-              "apply_yaw": true
-            }
-          },
-          {
-            "intent": "HARMFUL",
-            "entity_type_id": "elemental_wizards_rpg:terra_stone",
-            "time_to_live_seconds": 8,
-            "placement": {
-              "location_offset_by_look": 3.0,
-              "location_yaw_offset": -160.0,
-              "apply_yaw": true
+            "id": "campfire_cosy_smoke",
+            "appearance": {},
+            "batch": {
+              "count": 1.0,
+              "chance": 0.25,
+              "shape": "PILLAR",
+              "anchor": "ENTITY",
+              "vertical_origin": 0.1,
+              "min_speed": 1.0E-4,
+              "max_speed": 8.0E-4
             }
           }
         ]
       },
       "sound": {
-        "id": "elemental_wizards_rpg:earth_summon",
-        "volume": 0.6
+        "id": "mrpg_lib:earth_magic_impact1"
+      }
+    },
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "spell_engine:bleed",
+          "duration": 4.0,
+          "amplifier_power_multiplier": 0.2,
+          "amplifier_cap": 2
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:dripping_blood",
+            "appearance": {},
+            "batch": {
+              "count": 10.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.05,
+              "max_speed": 0.3
+            }
+          }
+        ]
       }
     }
   ],

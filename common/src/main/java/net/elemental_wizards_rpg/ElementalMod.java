@@ -11,6 +11,7 @@ import net.elemental_wizards_rpg.item.config.Default;
 import net.elemental_wizards_rpg.item.weapons.WeaponsRegister;
 import net.elemental_wizards_rpg.config.TweaksConfig;
 import net.elemental_wizards_rpg.particle.ModParticles;
+import net.elemental_wizards_rpg.spell.CustomSpellDeliveries;
 import net.elemental_wizards_rpg.spell.CustomSpellImpacts;
 import net.elemental_wizards_rpg.spell.ElementalSounds;
 import net.spell_engine.rpg_series.config.ConfigFile;
@@ -60,6 +61,7 @@ public class ElementalMod {
 			tweaksConfig.value.ignore_items_required_mods = true;
 		}
 		CustomSpellImpacts.registerCustomImpacts();
+		CustomSpellDeliveries.registerCustomDeliveries();
 	}
 	public static void registerItems() {
 		ElementalItems.registerModItems();

@@ -51,19 +51,49 @@
       "id": "elemental_wizards_rpg:tidal_wave_release"
     }
   },
+  "deliver": {
+    "type": "CUSTOM",
+    "custom": {
+      "handler": "elemental_wizards_rpg:tidal_wave"
+    }
+  },
   "impacts": [
     {
       "action": {
-        "type": "SPAWN",
-        "spawns": [
+        "type": "DAMAGE",
+        "damage": {}
+      },
+      "visuals": {
+        "particles": [
           {
-            "entity_type_id": "elemental_wizards_rpg:tidal_wave",
-            "time_to_live_seconds": 4,
-            "placement": {
-              "apply_yaw": true
+            "id": "mrpg_lib:big_splash",
+            "appearance": {},
+            "batch": {
+              "count": 25.0,
+              "shape": "PILLAR",
+              "anchor": "ENTITY",
+              "vertical_origin": 0.1,
+              "min_speed": 0.3,
+              "max_speed": 0.7,
+              "extent": 0.75
+            }
+          },
+          {
+            "id": "mrpg_lib:splash",
+            "appearance": {},
+            "batch": {
+              "count": 5.0,
+              "shape": "CIRCLE",
+              "anchor": "ENTITY",
+              "vertical_origin": 0.1,
+              "min_speed": 0.05,
+              "max_speed": 0.2
             }
           }
         ]
+      },
+      "sound": {
+        "id": "elemental_wizards_rpg:tidal_wave_impact"
       }
     }
   ],

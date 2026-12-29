@@ -722,7 +722,7 @@ public class ElementalWizardSpells {
     private static Entry aqua_tidal_wave() {
         var id = Identifier.of(MOD_ID, "aqua_tidal_wave");
         var title = "Tidal Wave";
-        var description = "Tidal Wave that travels back and forth and deals {wave_damage} damage and knocks targets back.";
+        var description = "Tidal Wave that travels back and forth and deals {damage} damage and knocks targets back.";
 
         var spell = SpellBuilder.createSpellActive();
         spell.school = MoreSpellSchools.WATER;
@@ -740,20 +740,24 @@ public class ElementalWizardSpells {
         spell.release.animation = PlayerAnimation.of("mrpg_lib:two_handed_ground_release");
         spell.release.sound = new Sound(ElementalSounds.TIDAL_WAVE_RELEASE.id().toString());
 
-        int delay = 0;
-        int toLiveSeconds = 4;
-        String entityId = "elemental_wizards_rpg:tidal_wave";
-        var spawn = new Spell.Impact();
-        spawn.action = new Spell.Impact.Action();
-        spawn.action.type = Spell.Impact.Action.Type.SPAWN;
-        var wave = new Spell.Impact.Action.Spawn();
-        wave.entity_type_id = entityId;
-        wave.delay_ticks = delay;
-        wave.time_to_live_seconds = toLiveSeconds;
-        wave.placement.apply_yaw = true;
-        spawn.action.spawns = List.of(wave);
+        spell.deliver.type = Spell.Delivery.Type.CUSTOM;
+        spell.deliver.custom = new Spell.Delivery.Custom();
+        spell.deliver.custom.handler = CustomSpellDeliveries.TIDAL_WAVE.toString();
 
-        spell.impacts = List.of(spawn);
+        var damage = damageImpact(1.0F, 1.0F);
+        damage.visuals = Fx.Visuals.of(
+                ParticleGroupBuilder.of(MoreSpellParticles.BIG_SPLASH)
+                        .batch(b -> b.shape(ParticleGroup.Shape.PILLAR)
+                                .count(25F).speed(0.3F, 0.7F)
+                                .verticalOrigin(ParticleGroupBuilder.Batches.FEET)
+                                .extent(0.75F)),
+                ParticleGroupBuilder.of(MoreSpellParticles.SPLASH)
+                        .batch(b -> b.shape(ParticleGroup.Shape.CIRCLE)
+                                .count(5.0F).speed(0.05F, 0.2F)
+                                .verticalOrigin(ParticleGroupBuilder.Batches.FEET)));
+        damage.sound = new Sound(ElementalSounds.TIDAL_WAVE_IMPACT.id().toString());
+
+        spell.impacts = List.of(damage);
 
         SpellBuilder.Cost.exhaust(spell, 0.3F);
         SpellBuilder.Cost.cooldown(spell, 32);
@@ -1000,7 +1004,7 @@ public class ElementalWizardSpells {
     private static Entry terra_drip_circle() {
         var id = Identifier.of(MOD_ID, "terra_drip_circle");
         var name = "Terra Circle";
-        var description = "Creates a stone circle at the targets location that blocks it form passing through and deals {terra_circle_damage} damage.";
+        var description = "Raises a stone circle around your target, or around you without one. Enemies inside can't get out, and touching the stones deals {damage} damage.";
 
         var spell = SpellBuilder.createSpellActive();
         spell.range = 15;
@@ -1029,124 +1033,32 @@ public class ElementalWizardSpells {
 
         spell.target.type = Spell.Target.Type.AIM;
         spell.target.aim = new Spell.Target.Aim();
-        spell.target.aim.required = true;
         spell.target.aim.sticky = true;
 
-        int delay = 0;
-        int toLiveSeconds = 8;
-        int offset = 3;
-        String entityId = "elemental_wizards_rpg:terra_stone";
-        var spawn = new Spell.Impact();
-        spawn.action = new Spell.Impact.Action();
-        spawn.sound = Sound.withVolume(ElementalSounds.EARTH_SUMMON.id(),0.6F);
-        spawn.action.type = Spell.Impact.Action.Type.SPAWN;
-        var stone1 = new Spell.Impact.Action.Spawn();
-        stone1.intent = SpellTarget.Intent.HARMFUL;
-        stone1.entity_type_id = entityId;
-        stone1.delay_ticks = delay;
-        stone1.time_to_live_seconds = toLiveSeconds;
-        stone1.placement.location_offset_by_look = offset;
-        stone1.placement.apply_yaw = true;
-        var stone2 = new Spell.Impact.Action.Spawn();
-        stone2.intent = SpellTarget.Intent.HARMFUL;
-        stone2.entity_type_id = entityId;
-        stone2.delay_ticks = delay;
-        stone2.time_to_live_seconds = toLiveSeconds;
-        stone2.placement.location_offset_by_look = offset;
-        stone2.placement.location_yaw_offset = 32;
-        stone2.placement.apply_yaw = true;
-        var stone3 = new Spell.Impact.Action.Spawn();
-        stone3.intent = SpellTarget.Intent.HARMFUL;
-        stone3.entity_type_id = entityId;
-        stone3.delay_ticks = delay;
-        stone3.time_to_live_seconds = toLiveSeconds;
-        stone3.placement.location_offset_by_look = offset;
-        stone3.placement.location_yaw_offset = 32;
-        stone3.placement.apply_yaw = true;
-        var stone4 = new Spell.Impact.Action.Spawn();
-        stone4.intent = SpellTarget.Intent.HARMFUL;
-        stone4.entity_type_id = entityId;
-        stone4.delay_ticks = delay;
-        stone4.time_to_live_seconds = toLiveSeconds;
-        stone4.placement.location_offset_by_look = offset;
-        stone4.placement.location_yaw_offset = 64;
-        stone4.placement.apply_yaw = true;
-        var stone5 = new Spell.Impact.Action.Spawn();
-        stone5.intent = SpellTarget.Intent.HARMFUL;
-        stone5.entity_type_id = entityId;
-        stone5.delay_ticks = delay;
-        stone5.time_to_live_seconds = toLiveSeconds;
-        stone5.placement.location_offset_by_look = offset;
-        stone5.placement.location_yaw_offset = 96;
-        stone5.placement.apply_yaw = true;
-        var stone6 = new Spell.Impact.Action.Spawn();
-        stone6.intent = SpellTarget.Intent.HARMFUL;
-        stone6.entity_type_id = entityId;
-        stone6.delay_ticks = delay;
-        stone6.time_to_live_seconds = toLiveSeconds;
-        stone6.placement.location_offset_by_look = offset;
-        stone6.placement.location_yaw_offset = 128;
-        stone6.placement.apply_yaw = true;
-        var stone7 = new Spell.Impact.Action.Spawn();
-        stone7.intent = SpellTarget.Intent.HARMFUL;
-        stone7.entity_type_id = entityId;
-        stone7.delay_ticks = delay;
-        stone7.time_to_live_seconds = toLiveSeconds;
-        stone7.placement.location_offset_by_look = offset;
-        stone7.placement.location_yaw_offset = 160;
-        stone7.placement.apply_yaw = true;
-        var stone8 = new Spell.Impact.Action.Spawn();
-        stone8.intent = SpellTarget.Intent.HARMFUL;
-        stone8.entity_type_id = entityId;
-        stone8.delay_ticks = delay;
-        stone8.time_to_live_seconds = toLiveSeconds;
-        stone8.placement.location_offset_by_look = offset;
-        stone8.placement.location_yaw_offset = 32;
-        stone8.placement.apply_yaw = true;
-        var stone9 = new Spell.Impact.Action.Spawn();
-        stone9.intent = SpellTarget.Intent.HARMFUL;
-        stone9.entity_type_id = entityId;
-        stone9.delay_ticks = delay;
-        stone9.time_to_live_seconds = toLiveSeconds;
-        stone9.placement.location_offset_by_look = offset;
-        stone9.placement.location_yaw_offset = -32;
-        stone9.placement.apply_yaw = true;
-        var stone10 = new Spell.Impact.Action.Spawn();
-        stone10.intent = SpellTarget.Intent.HARMFUL;
-        stone10.entity_type_id = entityId;
-        stone10.delay_ticks = delay;
-        stone10.time_to_live_seconds = toLiveSeconds;
-        stone10.placement.location_offset_by_look = offset;
-        stone10.placement.location_yaw_offset = -64;
-        stone10.placement.apply_yaw = true;
-        var stone11 = new Spell.Impact.Action.Spawn();
-        stone11.intent = SpellTarget.Intent.HARMFUL;
-        stone11.entity_type_id = entityId;
-        stone11.delay_ticks = delay;
-        stone11.time_to_live_seconds = toLiveSeconds;
-        stone11.placement.location_offset_by_look = offset;
-        stone11.placement.location_yaw_offset = -96;
-        stone11.placement.apply_yaw = true;
-        var stone12 = new Spell.Impact.Action.Spawn();
-        stone12.intent = SpellTarget.Intent.HARMFUL;
-        stone12.entity_type_id = entityId;
-        stone12.delay_ticks = delay;
-        stone12.time_to_live_seconds = toLiveSeconds;
-        stone12.placement.location_offset_by_look = offset;
-        stone12.placement.location_yaw_offset = -128;
-        stone12.placement.apply_yaw = true;
-        var stone13 = new Spell.Impact.Action.Spawn();
-        stone13.intent = SpellTarget.Intent.HARMFUL;
-        stone13.entity_type_id = entityId;
-        stone13.delay_ticks = delay;
-        stone13.time_to_live_seconds = toLiveSeconds;
-        stone13.placement.location_offset_by_look = offset;
-        stone13.placement.location_yaw_offset = -160;
-        stone13.placement.apply_yaw = true;
+        spell.deliver.type = Spell.Delivery.Type.CUSTOM;
+        spell.deliver.custom = new Spell.Delivery.Custom();
+        spell.deliver.custom.handler = CustomSpellDeliveries.TERRA_CIRCLE.toString();
 
-        spawn.action.spawns = List.of(stone1,stone2,stone3,stone4,stone5,stone6,stone7,
-                stone8,stone9,stone10,stone11,stone12,stone13);
-        spell.impacts = List.of(spawn);
+        var damage = SpellBuilder.Impacts.damage(0.65F, 0F);
+        damage.visuals = Fx.Visuals.of(
+                ParticleGroupBuilder.of("campfire_cosy_smoke")
+                        .batch(b -> b.shape(ParticleGroup.Shape.PILLAR)
+                                .count(1F).chance(0.25F)
+                                .speed(0.0001F, 0.0008F)
+                                .verticalOrigin(ParticleGroupBuilder.Batches.FEET)));
+        damage.sound = new Sound(MRPGLibSounds.EARTH_MAGIC_IMPACT_1.id().toString());
+
+        var debuff = createEffectImpact(SpellEngineEffects.BLEED.id, 4);
+        debuff.action.status_effect.apply_mode = Spell.Impact.Action.StatusEffect.ApplyMode.SET;
+        debuff.action.status_effect.show_particles = false;
+        debuff.action.status_effect.amplifier_power_multiplier = 0.2F;
+        debuff.action.status_effect.amplifier_cap = 2;
+        debuff.visuals = Fx.Visuals.of(
+                ParticleGroupBuilder.of(SpellEngineParticles.dripping_blood)
+                        .batch(b -> b.shape(ParticleGroup.Shape.SPHERE)
+                                .count(10F).speed(0.05F, 0.3F)));
+
+        spell.impacts = List.of(damage, debuff);
 
         SpellBuilder.Cost.cooldown(spell, 22);
         SpellBuilder.Cost.item(spell, "mrpg_lib:terra_stone", 1);
@@ -1487,7 +1399,7 @@ public class ElementalWizardSpells {
     private static Entry wind_twister() {
         var id = Identifier.of(MOD_ID, "wind_twister");
         var title = "Twister";
-        var description = "Launch a circling-moving whirlwind, that knock's back targets it hits and damages them by {twister_damage} damage.";
+        var description = "Launch a circling-moving whirlwind, that knock's back targets it hits and damages them by {damage} damage.";
 
         var spell = SpellBuilder.createSpellActive();
         spell.school = MoreSpellSchools.AIR;
@@ -1504,20 +1416,23 @@ public class ElementalWizardSpells {
         spell.release = new Spell.Release();
         spell.release.animation = PlayerAnimation.of("spell_engine:one_handed_projectile_release");
 
-        int delay = 0;
-        int toLiveSeconds = 5;
-        String entityId = "elemental_wizards_rpg:whirlwind";
-        var spawn = new Spell.Impact();
-        spawn.action = new Spell.Impact.Action();
-        spawn.action.type = Spell.Impact.Action.Type.SPAWN;
-        var twister = new Spell.Impact.Action.Spawn();
-        twister.entity_type_id = entityId;
-        twister.delay_ticks = delay;
-        twister.time_to_live_seconds = toLiveSeconds;
-        twister.placement.apply_yaw = true;
-        spawn.action.spawns = List.of(twister);
+        spell.deliver.type = Spell.Delivery.Type.CUSTOM;
+        spell.deliver.custom = new Spell.Delivery.Custom();
+        spell.deliver.custom.handler = CustomSpellDeliveries.TWISTER.toString();
 
-        spell.impacts = List.of(spawn);
+        var damage = damageImpact(0.7F, 1.2F);
+        damage.visuals = Fx.Visuals.of(
+                ParticleGroupBuilder.of(MoreSpellParticles.WIND_VACUUM)
+                        .batch(b -> b.shape(ParticleGroup.Shape.SPHERE)
+                                .anchor(ParticleGroup.Anchor.LAUNCH_POINT)
+                                .alignment(ParticleGroup.Alignment.LOOK)
+                                .count(1.0F).speed(0.1F, 1.0F)),
+                ParticleGroupBuilder.of("gust")
+                        .batch(b -> b.shape(ParticleGroup.Shape.CIRCLE)
+                                .count(1.0F).speed(0.5F, 0.8F)));
+        damage.sound = new Sound(MRPGLibSounds.AIR_MAGIC_IMPACT_1.id().toString());
+
+        spell.impacts = List.of(damage);
 
         SpellBuilder.Cost.exhaust(spell, 0.3F);
         SpellBuilder.Cost.cooldown(spell, 12);
@@ -1585,14 +1500,8 @@ public class ElementalWizardSpells {
         var id = Identifier.of(MOD_ID, "wind_windfield");
         var title = "Windfield";
         var effect = ElementalEffects.WINDFIELD;
-        // Sole modifier (movement speed), read with the default signed format.
-        // FIXME (pre-existing): the modifier is `ADD_MULTIPLIED_TOTAL` with value -0.7, and
-        // `TooltipTokens.bonus` renders that operation as `percent(value - 1)` = "-170%", so the line
-        // reads "reduces movement speed by -170%" - wrong sign *and* magnitude (the effect is -70%).
-        // `Format.ABS` can't fix it either: it takes the absolute value *before* the -1 offset, giving
-        // "-30%". This token reproduces the shipped output byte-for-byte; fixing it means either
-        // storing the value as a multiplier (0.3) in `ElementalEffects`, or switching the operation to
-        // `ADD_MULTIPLIED_BASE` (same result for a lone modifier) and using `Format.ABS` -> "70%".
+        // FIXME: shows "-170%" instead of "-70%", because ADD_MULTIPLIED_TOTAL renders as value - 1.
+        // `Format.ABS` can't fix it, it is applied before that offset.
         var description = "Calls a field of strong wind that deals {damage} damage and reduces movement speed by "
                 + TooltipTokens.effect(effect.id) + " for {effect_duration} sec.";
 
@@ -1845,70 +1754,6 @@ public class ElementalWizardSpells {
 
         return new Entry(id, spell, title, description);
     }
-    public static final Entry aqua_tidal_wave_impact = add(aqua_tidal_wave_impact());
-    private static Entry aqua_tidal_wave_impact() {
-        var id = Identifier.of(MOD_ID, "helper/aqua_tidal_wave_impact");
-        var title = "";
-        var description = "";
-
-        var spell = SpellBuilder.createSpellActive();
-        spell.school = MoreSpellSchools.WATER;
-        spell.range = 6;
-        spell.tier = 3;
-        spell.learn = new Spell.Learn();
-
-        var damage = damageImpact(1.0F, 1.0F);
-        damage.visuals = Fx.Visuals.of(
-                ParticleGroupBuilder.of(MoreSpellParticles.BIG_SPLASH)
-                        .batch(b -> b.shape(ParticleGroup.Shape.PILLAR)
-                                .count(25F).speed(0.3F, 0.7F)
-                                .verticalOrigin(ParticleGroupBuilder.Batches.FEET)
-                                .extent(0.75F)),
-                ParticleGroupBuilder.of(MoreSpellParticles.SPLASH)
-                        .batch(b -> b.shape(ParticleGroup.Shape.CIRCLE)
-                                .count(5.0F).speed(0.05F, 0.2F)
-                                .verticalOrigin(ParticleGroupBuilder.Batches.FEET)));
-        damage.sound = new Sound(ElementalSounds.TIDAL_WAVE_IMPACT.id().toString());
-
-        spell.impacts = List.of(damage);
-
-        return new Entry(id, spell, title, description);
-    }
-    public static Entry terra_drip_circle_impact = add(terra_drip_circle_impact());
-    private static Entry terra_drip_circle_impact() {
-        var id = Identifier.of(MOD_ID, "helper/terra_drip_circle_impact");
-        var name = "";
-        var description = "";
-        var debuffEffect = SpellEngineEffects.BLEED;
-
-        var spell = SpellBuilder.createSpellActive();
-        spell.range = 15;
-        spell.tier = 3;
-        spell.school = MoreSpellSchools.EARTH;
-
-        var damage = SpellBuilder.Impacts.damage(0.65F, 0F);
-        damage.visuals = Fx.Visuals.of(
-                ParticleGroupBuilder.of("campfire_cosy_smoke")
-                        .batch(b -> b.shape(ParticleGroup.Shape.PILLAR)
-                                .count(1F).chance(0.25F)
-                                .speed(0.0001F, 0.0008F)
-                                .verticalOrigin(ParticleGroupBuilder.Batches.FEET)));
-        damage.sound = new Sound(MRPGLibSounds.EARTH_MAGIC_IMPACT_1.id().toString());
-
-        var debuff = createEffectImpact(debuffEffect.id, 4);
-        debuff.action.status_effect.apply_mode = Spell.Impact.Action.StatusEffect.ApplyMode.SET;
-        debuff.action.status_effect.show_particles = false;
-        debuff.action.status_effect.amplifier_power_multiplier = 0.2F;
-        debuff.action.status_effect.amplifier_cap = 2;
-        debuff.visuals = Fx.Visuals.of(
-                ParticleGroupBuilder.of(SpellEngineParticles.dripping_blood)
-                        .batch(b -> b.shape(ParticleGroup.Shape.SPHERE)
-                                .count(10F).speed(0.05F, 0.3F)));
-
-        spell.impacts = List.of(damage, debuff);
-
-        return new Entry(id, spell, name, description);
-    }
     public static Entry terra_earth_golem_spike_impact = add(terra_earth_golem_spike_impact());
     private static Entry terra_earth_golem_spike_impact() {
         var id = Identifier.of(MOD_ID, "helper/terra_earth_golem_spike_impact");
@@ -2013,35 +1858,6 @@ public class ElementalWizardSpells {
         custom.action.custom.handler = "mrpg_lib:trembling";
 
         spell.impacts = List.of(damage, custom);
-
-        return new Entry(id, spell, title, description);
-    }
-    public static final Entry wind_twister_impact = add(wind_twister_impact());
-    private static Entry wind_twister_impact() {
-        var id = Identifier.of(MOD_ID, "helper/wind_twister_impact");
-        var title = "";
-        var description = "";
-
-        var spell = SpellBuilder.createSpellActive();
-        spell.school = MoreSpellSchools.AIR;
-        spell.range = 20;
-        spell.tier = 4;
-        spell.learn = new Spell.Learn();
-
-        var damage = damageImpact(0.7F, 1.2F);
-        damage.visuals = Fx.Visuals.of(
-                ParticleGroupBuilder.of(MoreSpellParticles.WIND_VACUUM)
-                        .batch(b -> b.shape(ParticleGroup.Shape.SPHERE)
-                                .anchor(ParticleGroup.Anchor.LAUNCH_POINT)
-                                .alignment(ParticleGroup.Alignment.LOOK)
-                                .count(1.0F).speed(0.1F, 1.0F)),
-                ParticleGroupBuilder.of("gust")
-                        .batch(b -> b.shape(ParticleGroup.Shape.CIRCLE)
-                                .count(1.0F).speed(0.5F, 0.8F)));
-        damage.sound = new Sound(MRPGLibSounds.AIR_MAGIC_IMPACT_1.id().toString());
-
-
-        spell.impacts = List.of(damage);
 
         return new Entry(id, spell, title, description);
     }
@@ -2197,17 +2013,11 @@ public class ElementalWizardSpells {
         return new Entry(id, spell, title, description);
     }
 
-    /// This class is loaded on a dedicated server (`WeaponsRegister` / `ElementalSummons` reference
-    /// its spell ids), but the handler bodies below call client-only `SpellTooltip` / `I18n` helpers.
-    /// That's only safe because this method itself is called exclusively from `ElementalClient.init()`,
-    /// so the lambdas are never created - let alone run - on a server.
+    // Only call this from client init, the lambdas use client-only classes.
     public static void registerTooltipTokens() {
         subSpellEstimate(aqua_healing_rain.id(), aqua_healing_rain_impact.id(), "{rain_damage}", "{rain_heal}");
-        subSpellEstimate(aqua_tidal_wave.id(), aqua_tidal_wave_impact.id(), "{wave_damage}", null);
-        subSpellEstimate(terra_drip_circle.id(), terra_drip_circle_impact.id(), "{terra_circle_damage}", null);
         subSpellEstimate(terra_earthquake.id(), terra_earthquake_impact.id(), "{eq_damage}", null);
         subSpellEstimate(terra_earth_golem.id(), terra_earth_golem_spike_impact.id(), "{golem_spike_damage}", null);
-        subSpellEstimate(wind_twister.id(), wind_twister_impact.id(), "{twister_damage}", null);
 
         TooltipTokens.registerCustom(elemental_avatar.id(), args -> {
             var world = args.player().getWorld();

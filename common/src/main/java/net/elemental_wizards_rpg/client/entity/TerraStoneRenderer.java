@@ -36,6 +36,9 @@ public class TerraStoneRenderer extends EntityRenderer<TerraStoneEntity> {
 
         matrices.push();
 
+        float scale = entity.getRenderScale();
+        matrices.scale(scale, scale, scale);
+
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-entity.getYaw()));
 
         float yOffset = -MODEL_HEIGHT + (MODEL_HEIGHT * 1.2F * animationProgress);

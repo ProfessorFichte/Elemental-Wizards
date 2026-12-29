@@ -38,6 +38,9 @@ public class WhirlwindRenderer<T extends WhirlwindEntity> extends EntityRenderer
 
         matrixStack.push();
 
+        float scale = entity.getRenderScale();
+        matrixStack.scale(scale, scale, scale);
+
         matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-1F * entity.getYaw() + 180F));
 
         float rotation = (entity.age + tickDelta) * 10.0F;

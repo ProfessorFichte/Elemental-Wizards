@@ -1,7 +1,8 @@
 package net.elemental_wizards_rpg.entity;
 
-import me.shedaniel.cloth.clothconfig.shadowed.blue.endless.jankson.annotation.Nullable;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityDimensions;
+import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.data.DataTracker;
@@ -13,35 +14,39 @@ import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
-import net.spell_engine.api.entity.SpellEntity;
 import net.spell_engine.api.spell.Spell;
 import net.spell_engine.api.spell.registry.SpellRegistry;
 import net.spell_engine.fx.ParticleHelper;
 import net.spell_engine.internals.SpellExecution;
 import net.spell_engine.internals.impact.SpellImpacts;
 import com.mrpg_lib.util.AllyHelper;
-import net.spell_power.api.SpellPower;
+import net.elemental_wizards_rpg.entity.util.PeriodicAreaImpact;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import static net.elemental_wizards_rpg.ElementalMod.MOD_ID;
-
-public class TerraStoneEntity extends Entity implements SpellEntity.Spawned {
+public class TerraStoneEntity extends Entity {
     public static EntityType<TerraStoneEntity> ENTITY_TYPE;
     public static final int DAMAGE_INTERVAL = 20;
+    private static final double ENCLOSED_VERTICAL_MARGIN = 2.0;
 
     private static final TrackedData<String> SPELL_ID_TRACKER = DataTracker.registerData(TerraStoneEntity.class, TrackedDataHandlerRegistry.STRING);
     private static final TrackedData<Integer> TIME_TO_LIVE_TRACKER = DataTracker.registerData(TerraStoneEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<Float> SCALE_TRACKER = DataTracker.registerData(TerraStoneEntity.class, TrackedDataHandlerRegistry.FLOAT);
 
     private Identifier spellId;
     private UUID ownerUuid;
     private int timeToLive;
     private LivingEntity cachedOwner = null;
+    @Nullable private SpellExecution.ImpactContext deliveryContext;
 
+    @Nullable private Vec3d circleCenter;
+    private float circleRadius;
     private int warmup;
     private boolean startedAttack;
     private int ticksLeft;
@@ -55,18 +60,18 @@ public class TerraStoneEntity extends Entity implements SpellEntity.Spawned {
         this.setBoundingBox(this.getDimensions(this.getPose()).getBoxAt(this.getPos()));
     }
 
-    @Override
-    public void onSpawnedBySpell(Args args) {
-        var owner = args.owner();
-        var spellId = args.spell().getKey().get().getValue();
-        var spawn = args.spawnData();
-
-        this.spellId = spellId;
+    public void raise(LivingEntity owner, RegistryEntry<Spell> spellEntry, SpellExecution.ImpactContext context,
+                      Vec3d circleCenter, float circleRadius, int lifetimeTicks, float scale) {
+        this.spellId = spellEntry.getKey().get().getValue();
         this.getDataTracker().set(SPELL_ID_TRACKER, this.spellId.toString());
         this.ownerUuid = owner.getUuid();
         this.cachedOwner = owner;
-        this.timeToLive = spawn.time_to_live_seconds * 20;
+        this.deliveryContext = context;
+        this.timeToLive = lifetimeTicks;
         this.getDataTracker().set(TIME_TO_LIVE_TRACKER, this.timeToLive);
+        this.getDataTracker().set(SCALE_TRACKER, scale);
+        this.circleCenter = circleCenter;
+        this.circleRadius = circleRadius;
         this.ticksLeft = this.timeToLive;
         this.warmup = 0;
         this.startedAttack = false;
@@ -76,11 +81,15 @@ public class TerraStoneEntity extends Entity implements SpellEntity.Spawned {
     protected void initDataTracker(DataTracker.Builder builder) {
         builder.add(SPELL_ID_TRACKER, "");
         builder.add(TIME_TO_LIVE_TRACKER, 0);
+        builder.add(SCALE_TRACKER, 1.0F);
     }
 
     @Override
     public void onTrackedDataSet(TrackedData<?> data) {
         super.onTrackedDataSet(data);
+        if (data.equals(SCALE_TRACKER)) {
+            this.calculateDimensions();
+        }
         if (!this.getWorld().isClient()) return;
         var rawSpellId = this.getDataTracker().get(SPELL_ID_TRACKER);
         if (rawSpellId != null && !rawSpellId.isEmpty()) {
@@ -100,7 +109,12 @@ public class TerraStoneEntity extends Entity implements SpellEntity.Spawned {
         }
         if (nbt.containsUuid("Owner")) this.ownerUuid = nbt.getUuid("Owner");
         this.timeToLive = nbt.getInt("TimeToLive");
+        if (nbt.contains("Scale")) this.getDataTracker().set(SCALE_TRACKER, nbt.getFloat("Scale"));
         this.warmup = nbt.getInt("Warmup");
+        if (nbt.contains("CircleRadius")) {
+            this.circleRadius = nbt.getFloat("CircleRadius");
+            this.circleCenter = new Vec3d(nbt.getDouble("CenterX"), nbt.getDouble("CenterY"), nbt.getDouble("CenterZ"));
+        }
         this.currentTick = nbt.getInt("CurrentTick");
         this.getDataTracker().set(TIME_TO_LIVE_TRACKER, this.timeToLive);
     }
@@ -112,7 +126,14 @@ public class TerraStoneEntity extends Entity implements SpellEntity.Spawned {
         }
         if (this.ownerUuid != null) nbt.putUuid("Owner", this.ownerUuid);
         nbt.putInt("TimeToLive", this.timeToLive);
+        nbt.putFloat("Scale", this.getRenderScale());
         nbt.putInt("Warmup", this.warmup);
+        if (this.circleCenter != null) {
+            nbt.putFloat("CircleRadius", this.circleRadius);
+            nbt.putDouble("CenterX", this.circleCenter.x);
+            nbt.putDouble("CenterY", this.circleCenter.y);
+            nbt.putDouble("CenterZ", this.circleCenter.z);
+        }
         nbt.putInt("CurrentTick", this.currentTick);
     }
 
@@ -162,24 +183,25 @@ public class TerraStoneEntity extends Entity implements SpellEntity.Spawned {
     }
 
     private void handleManualCollision() {
-        List<LivingEntity> nearbyEntities = this.getWorld().getNonSpectatingEntities(
-            LivingEntity.class,
-            this.getBoundingBox().expand(0.5)
-        );
-
         LivingEntity owner = this.getOwner();
         if (owner == null) return;
 
-        RegistryEntry<Spell> spellImpact = isFullyEmerged()
-                ? SpellRegistry.from(owner.getWorld()).getEntry(Identifier.of(MOD_ID, "helper/terra_drip_circle_impact")).orElse(null)
-                : null;
+        List<LivingEntity> nearbyEntities = this.getWorld().getNonSpectatingEntities(
+            LivingEntity.class,
+            this.getBoundingBox().expand(0.5, 0.5 + ENCLOSED_VERTICAL_MARGIN, 0.5)
+        );
+        var hitBox = this.getBoundingBox().expand(0.5);
+        RegistryEntry<Spell> spell = isFullyEmerged() ? getSpell() : null;
 
         for (LivingEntity entity : nearbyEntities) {
             if (entity == owner) continue;
             if (!AllyHelper.canHurt(owner, entity)) continue;
+            boolean enclosed = isEnclosed(entity);
+            boolean touching = hitBox.intersects(entity.getBoundingBox());
+            if (!enclosed && !touching) continue;
 
-            double deltaX = entity.getX() - this.getX();
-            double deltaZ = entity.getZ() - this.getZ();
+            double deltaX = enclosed ? circleCenter.x - entity.getX() : entity.getX() - this.getX();
+            double deltaZ = enclosed ? circleCenter.z - entity.getZ() : entity.getZ() - this.getZ();
             double distance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
 
             if (distance < 0.01) {
@@ -195,29 +217,25 @@ public class TerraStoneEntity extends Entity implements SpellEntity.Spawned {
                 serverPlayer.networkHandler.send(new EntityVelocityUpdateS2CPacket(serverPlayer), null);
             }
 
-            if (spellImpact != null) {
-                UUID targetId = entity.getUuid();
-                Integer lastTick = lastDamageTick.get(targetId);
-                if (lastTick == null || currentTick - lastTick >= DAMAGE_INTERVAL) {
-                    SpellImpacts.performImpacts(owner.getWorld(), owner, entity, owner, spellImpact,
-                            spellImpact.value().impacts, new SpellExecution.ImpactContext().power(SpellPower.getSpellPower(spellImpact.value().school, owner)).position(this.getPos()), false, null);
-                    lastDamageTick.put(targetId, currentTick);
-                    if (!spellImpact.value().impacts.isEmpty()) {
-                        ParticleHelper.sendBatches(entity, spellImpact.value().impacts.get(0).visuals.particles);
-                    }
-                }
+            if (spell != null && touching) {
+                hit(owner, entity, spell);
             }
         }
+    }
+
+    private boolean isEnclosed(LivingEntity entity) {
+        if (circleCenter == null) return false;
+        double deltaX = entity.getX() - circleCenter.x;
+        double deltaZ = entity.getZ() - circleCenter.z;
+        return deltaX * deltaX + deltaZ * deltaZ < circleRadius * circleRadius;
     }
 
     private void dealDamage() {
         if (!isFullyEmerged()) return;
 
         LivingEntity owner = this.getOwner();
-        if (owner == null) return;
-
-        RegistryEntry<Spell> spellImpact = SpellRegistry.from(owner.getWorld()).getEntry(Identifier.of(MOD_ID, "helper/terra_drip_circle_impact")).orElse(null);
-        if (spellImpact == null) return;
+        RegistryEntry<Spell> spell = getSpell();
+        if (owner == null || spell == null) return;
 
         List<LivingEntity> targets = this.getWorld().getNonSpectatingEntities(
             LivingEntity.class,
@@ -225,18 +243,27 @@ public class TerraStoneEntity extends Entity implements SpellEntity.Spawned {
         );
 
         for (LivingEntity target : targets) {
-            if (!AllyHelper.canHurt(owner, target)) continue;
-            UUID targetId = target.getUuid();
-            Integer lastTick = lastDamageTick.get(targetId);
-            if (lastTick == null || currentTick - lastTick >= DAMAGE_INTERVAL) {
-                SpellImpacts.performImpacts(owner.getWorld(), owner, target, owner, spellImpact,
-                        spellImpact.value().impacts, new SpellExecution.ImpactContext().power(SpellPower.getSpellPower(spellImpact.value().school, owner)).position(this.getPos()), false, null);
-                lastDamageTick.put(targetId, currentTick);
-                if (!spellImpact.value().impacts.isEmpty()) {
-                    ParticleHelper.sendBatches(target, spellImpact.value().impacts.get(0).visuals.particles);
-                }
+            if (AllyHelper.canHurt(owner, target)) {
+                hit(owner, target, spell);
             }
         }
+    }
+
+    private void hit(LivingEntity owner, LivingEntity target, RegistryEntry<Spell> spell) {
+        Integer lastTick = lastDamageTick.get(target.getUuid());
+        if (lastTick != null && currentTick - lastTick < DAMAGE_INTERVAL) return;
+
+        SpellImpacts.performImpacts(owner.getWorld(), owner, target, owner, spell, spell.value().impacts,
+                PeriodicAreaImpact.impactContext(owner, spell, deliveryContext).position(this.getPos()), false, null);
+        lastDamageTick.put(target.getUuid(), currentTick);
+        if (!spell.value().impacts.isEmpty()) {
+            ParticleHelper.sendBatches(target, spell.value().impacts.get(0).visuals.particles);
+        }
+    }
+
+    @Nullable
+    private RegistryEntry<Spell> getSpell() {
+        return this.spellId == null ? null : SpellRegistry.from(this.getWorld()).getEntry(this.spellId).orElse(null);
     }
 
     @Override
@@ -283,6 +310,15 @@ public class TerraStoneEntity extends Entity implements SpellEntity.Spawned {
             }
         }
         return null;
+    }
+
+    public float getRenderScale() {
+        return this.getDataTracker().get(SCALE_TRACKER);
+    }
+
+    @Override
+    public EntityDimensions getDimensions(EntityPose pose) {
+        return super.getDimensions(pose).scaled(getRenderScale());
     }
 
     @Override

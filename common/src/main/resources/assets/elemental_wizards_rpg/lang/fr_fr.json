@@ -67,7 +67,7 @@
   "spell.elemental_wizards_rpg.terra_stone_flesh.name": "Chair de Pierre",
   "spell.elemental_wizards_rpg.terra_stone_flesh.description": "Augmente l'armure et la robustesse d'armure, si vous avez tous vos cœurs, la prochaine attaque infligera moitié moins de dégâts.",
   "spell.elemental_wizards_rpg.terra_drip_circle.name": "Cercle Terra",
-  "spell.elemental_wizards_rpg.terra_drip_circle.description": "Fait apparaître deux cercles de dripstone, infligeant {damage} dégâts de sort de terre et ajoutant des saignements.",
+  "spell.elemental_wizards_rpg.terra_drip_circle.description": "Fait surgir un cercle de pierres autour de votre cible, ou autour de vous sans cible. Les ennemis à l'intérieur ne peuvent pas en sortir et toucher les pierres inflige {damage} dégâts.",
   "spell.elemental_wizards_rpg.terra_earthquake.name": "Tremblement de Terre",
   "spell.elemental_wizards_rpg.terra_earthquake.description": "Inflige {damage} dégâts de sort de terre, projette les cibles et ajoute l'effet Tremblement.",
 

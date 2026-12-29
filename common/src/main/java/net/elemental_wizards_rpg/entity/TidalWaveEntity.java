@@ -17,15 +17,19 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.elemental_wizards_rpg.entity.util.PeriodicAreaImpact;
-import net.spell_engine.api.entity.SpellEntity;
 import net.spell_engine.internals.SpellParameters;
 import com.mrpg_lib.util.AllyHelper;
 
 import java.util.UUID;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.spell_engine.api.spell.Spell;
+import net.spell_engine.api.spell.registry.SpellRegistry;
+import net.spell_engine.internals.SpellExecution;
+import org.jetbrains.annotations.Nullable;
 
 import static net.elemental_wizards_rpg.ElementalMod.MOD_ID;
 
-public class TidalWaveEntity extends Entity implements SpellEntity.Spawned {
+public class TidalWaveEntity extends Entity {
     public static EntityType<TidalWaveEntity> ENTITY_TYPE;
     private static final float DEFAULT_MAX_DISTANCE = 16.0F;
     private static final float MOVEMENT_SPEED = 0.4F;
@@ -45,6 +49,7 @@ public class TidalWaveEntity extends Entity implements SpellEntity.Spawned {
 
     private static final TrackedData<String> SPELL_ID_TRACKER = DataTracker.registerData(TidalWaveEntity.class, TrackedDataHandlerRegistry.STRING);
     private static final TrackedData<Integer> TIME_TO_LIVE_TRACKER = DataTracker.registerData(TidalWaveEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<Float> SCALE_TRACKER = DataTracker.registerData(TidalWaveEntity.class, TrackedDataHandlerRegistry.FLOAT);
     private static final TrackedData<Integer> WAVE_STATE_TRACKER = DataTracker.registerData(TidalWaveEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Float> DIRECTION_YAW_TRACKER = DataTracker.registerData(TidalWaveEntity.class, TrackedDataHandlerRegistry.FLOAT);
     private static final TrackedData<Integer> STATE_TICK_TRACKER = DataTracker.registerData(TidalWaveEntity.class, TrackedDataHandlerRegistry.INTEGER);
@@ -54,6 +59,7 @@ public class TidalWaveEntity extends Entity implements SpellEntity.Spawned {
     private UUID ownerUuid;
     private int timeToLive;
     private LivingEntity cachedOwner = null;
+    @Nullable private SpellExecution.ImpactContext deliveryContext;
     private Vec3d movementDirection;
     private Vec3d startPosition;
     private WaveState waveState = WaveState.MOVING_FORWARD;
@@ -66,35 +72,32 @@ public class TidalWaveEntity extends Entity implements SpellEntity.Spawned {
         this.calculateDimensions();
     }
 
-    @Override
-    public void onSpawnedBySpell(Args args) {
-        var owner = args.owner();
-        var spellId = args.spell().getKey().get().getValue();
-        var spawn = args.spawnData();
-
-        this.spellId = spellId;
+    public void launch(LivingEntity owner, RegistryEntry<Spell> spellEntry, SpellExecution.ImpactContext context,
+                       float yaw, int lifetimeTicks, float scale) {
+        this.spellId = spellEntry.getKey().get().getValue();
         this.getDataTracker().set(SPELL_ID_TRACKER, this.spellId.toString());
         this.ownerUuid = owner.getUuid();
         this.cachedOwner = owner;
-        this.timeToLive = spawn.time_to_live_seconds * 20;
+        this.deliveryContext = context;
+        this.timeToLive = lifetimeTicks;
         this.getDataTracker().set(TIME_TO_LIVE_TRACKER, this.timeToLive);
+        this.getDataTracker().set(SCALE_TRACKER, scale);
 
         this.setNoGravity(true);
         this.startPosition = this.getPos();
 
-        float ownerYaw = owner.getYaw();
-        float yawRadians = (float) Math.toRadians(ownerYaw);
+        float yawRadians = (float) Math.toRadians(yaw);
 
         double dirX = -Math.sin(yawRadians);
         double dirZ = Math.cos(yawRadians);
 
         this.movementDirection = new Vec3d(dirX, 0, dirZ).normalize().multiply(MOVEMENT_SPEED);
 
-        this.setYaw(ownerYaw);
-        this.prevYaw = ownerYaw;
-        this.getDataTracker().set(DIRECTION_YAW_TRACKER, ownerYaw);
+        this.setYaw(yaw);
+        this.prevYaw = yaw;
+        this.getDataTracker().set(DIRECTION_YAW_TRACKER, yaw);
 
-        this.maxDistance = SpellParameters.getRange(owner, args.spell());
+        this.maxDistance = SpellParameters.getRangeCurved(owner, spellEntry, context.charge());
 
         this.waveState = WaveState.MOVING_FORWARD;
         this.stateTick = 0;
@@ -108,6 +111,7 @@ public class TidalWaveEntity extends Entity implements SpellEntity.Spawned {
     protected void initDataTracker(DataTracker.Builder builder) {
         builder.add(SPELL_ID_TRACKER, "");
         builder.add(TIME_TO_LIVE_TRACKER, 0);
+        builder.add(SCALE_TRACKER, 1.0F);
         builder.add(WAVE_STATE_TRACKER, 0);
         builder.add(DIRECTION_YAW_TRACKER, 0.0F);
         builder.add(STATE_TICK_TRACKER, 0);
@@ -116,6 +120,9 @@ public class TidalWaveEntity extends Entity implements SpellEntity.Spawned {
     @Override
     public void onTrackedDataSet(TrackedData<?> data) {
         super.onTrackedDataSet(data);
+        if (data.equals(SCALE_TRACKER)) {
+            this.calculateDimensions();
+        }
         if (!this.getWorld().isClient()) return;
         var rawSpellId = this.getDataTracker().get(SPELL_ID_TRACKER);
         if (rawSpellId != null && !rawSpellId.isEmpty()) {
@@ -149,6 +156,7 @@ public class TidalWaveEntity extends Entity implements SpellEntity.Spawned {
 
         if (nbt.containsUuid("Owner")) this.ownerUuid = nbt.getUuid("Owner");
         this.timeToLive = nbt.getInt("TimeToLive");
+        if (nbt.contains("Scale")) this.getDataTracker().set(SCALE_TRACKER, nbt.getFloat("Scale"));
         this.currentTick = nbt.getInt("CurrentTick");
         if (nbt.contains("MaxDistance")) this.maxDistance = nbt.getFloat("MaxDistance");
         this.stateTick = nbt.getInt("StateTick");
@@ -197,6 +205,7 @@ public class TidalWaveEntity extends Entity implements SpellEntity.Spawned {
 
         if (this.ownerUuid != null) nbt.putUuid("Owner", this.ownerUuid);
         nbt.putInt("TimeToLive", this.timeToLive);
+        nbt.putFloat("Scale", this.getRenderScale());
         nbt.putInt("CurrentTick", this.currentTick);
         nbt.putFloat("MaxDistance", this.maxDistance);
         nbt.putInt("StateTick", this.stateTick);
@@ -296,11 +305,14 @@ public class TidalWaveEntity extends Entity implements SpellEntity.Spawned {
 
     private void damageEntities() {
         var owner = this.getOwner();
-        if (owner == null) return;
+        if (owner == null || this.spellId == null) return;
+        var spell = SpellRegistry.from(this.getWorld()).getEntry(this.spellId).orElse(null);
+        if (spell == null) return;
 
-        Box damageBox = this.getBoundingBox().expand(3.0, 0, 3.0);
+        float margin = 3.0F * getRenderScale();
+        Box damageBox = this.getBoundingBox().expand(margin, 0, margin);
         PeriodicAreaImpact.apply(this.getWorld(), owner, this, damageBox,
-                Identifier.of(MOD_ID, "helper/aqua_tidal_wave_impact"),
+                spell, deliveryContext,
                 entity -> {
                     if (entity == owner) return false;
                     if (!AllyHelper.canHurt(owner, entity)) return false;
@@ -335,9 +347,13 @@ public class TidalWaveEntity extends Entity implements SpellEntity.Spawned {
         return null;
     }
 
+    public float getRenderScale() {
+        return this.getDataTracker().get(SCALE_TRACKER);
+    }
+
     @Override
     public EntityDimensions getDimensions(EntityPose pose) {
-        return EntityDimensions.changing(5.5F, 1.5F);
+        return EntityDimensions.changing(5.5F, 1.5F).scaled(getRenderScale());
     }
 
     @Override

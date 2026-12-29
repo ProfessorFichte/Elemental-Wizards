@@ -43,16 +43,17 @@ public class TidalWaveEntityRenderer<T extends TidalWaveEntity> extends EntityRe
         float smoothStateTick = entity.getStateTick() + tickDelta;
         float yScaleMod = 1.0F;
         if (stateOrdinal == 1) {
-            // SUBMERGING: scale from 1 → 0
             yScaleMod = Math.max(0.0F, 1.0F - (smoothStateTick / TidalWaveEntity.SUBMERGING_DURATION));
         } else if (stateOrdinal == 3) {
-            // EMERGING: scale from 0 → 1
             yScaleMod = Math.min(1.0F, smoothStateTick / TidalWaveEntity.EMERGING_DURATION);
         }
 
         if (yScaleMod < 0.005F) return;
 
         matrixStack.push();
+
+        float scale = entity.getRenderScale();
+        matrixStack.scale(scale, scale, scale);
 
         float renderYaw = entity.getYaw();
         // stateOrdinal >= 3 means EMERGING or MOVING_BACKWARD

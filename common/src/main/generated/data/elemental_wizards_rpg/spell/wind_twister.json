@@ -46,19 +46,50 @@
       "id": "spell_engine:one_handed_projectile_release"
     }
   },
+  "deliver": {
+    "type": "CUSTOM",
+    "custom": {
+      "handler": "elemental_wizards_rpg:twister"
+    }
+  },
   "impacts": [
     {
       "action": {
-        "type": "SPAWN",
-        "spawns": [
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.7,
+          "knockback": 1.2
+        }
+      },
+      "visuals": {
+        "particles": [
           {
-            "entity_type_id": "elemental_wizards_rpg:whirlwind",
-            "time_to_live_seconds": 5,
-            "placement": {
-              "apply_yaw": true
+            "id": "mrpg_lib:wind_vacuum",
+            "appearance": {},
+            "batch": {
+              "count": 1.0,
+              "shape": "SPHERE",
+              "anchor": "LAUNCH_POINT",
+              "alignment": "LOOK",
+              "min_speed": 0.1,
+              "max_speed": 1.0
+            }
+          },
+          {
+            "id": "gust",
+            "appearance": {},
+            "batch": {
+              "count": 1.0,
+              "shape": "CIRCLE",
+              "anchor": "ENTITY",
+              "min_speed": 0.5,
+              "max_speed": 0.8
             }
           }
         ]
+      },
+      "sound": {
+        "id": "mrpg_lib:air_magic_impact1"
       }
     }
   ],

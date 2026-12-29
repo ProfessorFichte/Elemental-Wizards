@@ -12,6 +12,7 @@ import net.spell_engine.api.spell.registry.SpellRegistry;
 import net.spell_engine.internals.SpellExecution;
 import net.spell_engine.internals.impact.SpellImpacts;
 import net.spell_power.api.SpellPower;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -26,9 +27,15 @@ public final class PeriodicAreaImpact {
                               Consumer<LivingEntity> onApplied) {
         RegistryEntry<Spell> spellImpact = SpellRegistry.from(world).getEntry(helperImpactId).orElse(null);
         if (spellImpact == null) return;
+        apply(world, owner, source, area, spellImpact, null, filter, fixedPosition, additionalTargetLookup, onApplied);
+    }
 
-        var power = SpellPower.getSpellPower(spellImpact.value().school, owner);
-
+    public static void apply(World world, LivingEntity owner, Entity source, Box area,
+                              RegistryEntry<Spell> spellImpact, @Nullable SpellExecution.ImpactContext deliveryContext,
+                              Predicate<LivingEntity> filter,
+                              Vec3d fixedPosition, boolean additionalTargetLookup,
+                              Consumer<LivingEntity> onApplied) {
+        var context = impactContext(owner, spellImpact, deliveryContext);
         for (Entity entity : world.getOtherEntities(source, area)) {
             if (!(entity instanceof LivingEntity living)) continue;
             if (!filter.test(living)) continue;
@@ -36,10 +43,19 @@ public final class PeriodicAreaImpact {
             var position = fixedPosition != null ? fixedPosition : living.getPos();
             SpellImpacts.performImpacts(world, owner, living, owner, spellImpact,
                     spellImpact.value().impacts,
-                    new SpellExecution.ImpactContext().power(power).position(position),
+                    context.position(position),
                     additionalTargetLookup, null);
 
             if (onApplied != null) onApplied.accept(living);
         }
+    }
+
+    /** Uses the owner's current spell power, but keeps the charge the spell was cast with. */
+    public static SpellExecution.ImpactContext impactContext(LivingEntity owner, RegistryEntry<Spell> spell,
+                                                             @Nullable SpellExecution.ImpactContext deliveryContext) {
+        var context = new SpellExecution.ImpactContext().power(SpellPower.getSpellPower(spell.value().school, owner));
+        if (deliveryContext == null) return context;
+        return context.channeled(deliveryContext.channel())
+                .charge(deliveryContext.charge()).chargeModifier(deliveryContext.chargeModifier());
     }
 }

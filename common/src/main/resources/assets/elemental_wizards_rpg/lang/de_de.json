@@ -101,7 +101,7 @@
   "spell.elemental_wizards_rpg.terra_stone_flesh.name": "Steinhaut",
   "spell.elemental_wizards_rpg.terra_stone_flesh.description": "Erhöht die Rüstung und Rüstungsfestigkeit. Wenn Sie alle Herzen haben, verursacht der nächste Angriff die Hälfte des Schadens.",
   "spell.elemental_wizards_rpg.terra_drip_circle.name": "Terra-Kreis",
-  "spell.elemental_wizards_rpg.terra_drip_circle.description": "Erzeugt zwei Tropfsteinkreise, die {damage} Erdzauberschaden verursachen und Blutung hinzufügen.",
+  "spell.elemental_wizards_rpg.terra_drip_circle.description": "Erhebt einen Steinkreis um dein Ziel oder ohne Ziel um dich selbst. Gegner darin kommen nicht heraus, Berührungen mit den Steinen verursachen {damage} Schaden.",
   "spell.elemental_wizards_rpg.terra_earthquake.name": "Erdbeben",
   "spell.elemental_wizards_rpg.terra_earthquake.description": "Verursacht {damage} Erdzauberschaden, schleudert Ziele herum und fügt einen Zittereffekt hinzu.",
 

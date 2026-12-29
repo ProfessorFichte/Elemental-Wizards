@@ -3,6 +3,8 @@ package net.elemental_wizards_rpg.entity;
 import net.elemental_wizards_rpg.entity.util.PeriodicAreaImpact;
 import net.elemental_wizards_rpg.spell.ElementalSounds;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityDimensions;
+import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.data.DataTracker;
@@ -16,15 +18,19 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
-import net.spell_engine.api.entity.SpellEntity;
 import net.spell_engine.internals.SpellParameters;
 import com.mrpg_lib.util.AllyHelper;
 
 import java.util.UUID;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.spell_engine.api.spell.Spell;
+import net.spell_engine.api.spell.registry.SpellRegistry;
+import net.spell_engine.internals.SpellExecution;
+import org.jetbrains.annotations.Nullable;
 
 import static net.elemental_wizards_rpg.ElementalMod.MOD_ID;
 
-public class WhirlwindEntity extends Entity implements SpellEntity.Spawned {
+public class WhirlwindEntity extends Entity {
     public static EntityType<WhirlwindEntity> ENTITY_TYPE;
 
     private static final float FORWARD_SPEED = 0.25F;
@@ -37,6 +43,7 @@ public class WhirlwindEntity extends Entity implements SpellEntity.Spawned {
 
     private static final TrackedData<String> SPELL_ID_TRACKER = DataTracker.registerData(WhirlwindEntity.class, TrackedDataHandlerRegistry.STRING);
     private static final TrackedData<Integer> TIME_TO_LIVE_TRACKER = DataTracker.registerData(WhirlwindEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<Float> SCALE_TRACKER = DataTracker.registerData(WhirlwindEntity.class, TrackedDataHandlerRegistry.FLOAT);
     private static final TrackedData<Float> START_X_TRACKER = DataTracker.registerData(WhirlwindEntity.class, TrackedDataHandlerRegistry.FLOAT);
     private static final TrackedData<Float> START_Y_TRACKER = DataTracker.registerData(WhirlwindEntity.class, TrackedDataHandlerRegistry.FLOAT);
     private static final TrackedData<Float> START_Z_TRACKER = DataTracker.registerData(WhirlwindEntity.class, TrackedDataHandlerRegistry.FLOAT);
@@ -46,6 +53,7 @@ public class WhirlwindEntity extends Entity implements SpellEntity.Spawned {
     private UUID ownerUuid;
     private int timeToLive;
     private LivingEntity cachedOwner = null;
+    @Nullable private SpellExecution.ImpactContext deliveryContext;
     private float maxTravelDistance = DEFAULT_MAX_TRAVEL_DISTANCE;
     private Vec3d movementDirection;
     private Vec3d rightDirection;
@@ -57,25 +65,22 @@ public class WhirlwindEntity extends Entity implements SpellEntity.Spawned {
         super(entityType, world);
     }
 
-    @Override
-    public void onSpawnedBySpell(Args args) {
-        var owner = args.owner();
-        var spellId = args.spell().getKey().get().getValue();
-        var spawn = args.spawnData();
-
-        this.spellId = spellId;
+    public void launch(LivingEntity owner, RegistryEntry<Spell> spellEntry, SpellExecution.ImpactContext context,
+                       float yaw, int lifetimeTicks, float scale) {
+        this.spellId = spellEntry.getKey().get().getValue();
         this.getDataTracker().set(SPELL_ID_TRACKER, this.spellId.toString());
         this.ownerUuid = owner.getUuid();
         this.cachedOwner = owner;
-        this.timeToLive = spawn.time_to_live_seconds * 20;
+        this.deliveryContext = context;
+        this.timeToLive = lifetimeTicks;
         this.getDataTracker().set(TIME_TO_LIVE_TRACKER, this.timeToLive);
+        this.getDataTracker().set(SCALE_TRACKER, scale);
 
         this.setNoGravity(true);
 
         this.startPosition = this.getPos();
 
-        Vec3d lookVec = owner.getRotationVec(1.0F);
-        this.movementDirection = new Vec3d(lookVec.x, 0, lookVec.z).normalize();
+        this.movementDirection = Vec3d.fromPolar(0, yaw);
         this.rightDirection = new Vec3d(-movementDirection.z, 0, movementDirection.x);
 
         Vec3d circleStart = startPosition.add(rightDirection.multiply(MIN_RADIUS));
@@ -84,16 +89,16 @@ public class WhirlwindEntity extends Entity implements SpellEntity.Spawned {
         this.getDataTracker().set(START_X_TRACKER, (float) startPosition.x);
         this.getDataTracker().set(START_Y_TRACKER, (float) startPosition.y);
         this.getDataTracker().set(START_Z_TRACKER, (float) startPosition.z);
-        float directionYaw = (float) Math.toDegrees(Math.atan2(-movementDirection.x, movementDirection.z));
-        this.getDataTracker().set(DIRECTION_YAW_TRACKER, directionYaw);
+        this.getDataTracker().set(DIRECTION_YAW_TRACKER, yaw);
 
-        this.maxTravelDistance = SpellParameters.getRange(owner, args.spell());
+        this.maxTravelDistance = SpellParameters.getRangeCurved(owner, spellEntry, context.charge());
     }
 
     @Override
     protected void initDataTracker(DataTracker.Builder builder) {
         builder.add(SPELL_ID_TRACKER, "");
         builder.add(TIME_TO_LIVE_TRACKER, 0);
+        builder.add(SCALE_TRACKER, 1.0F);
         builder.add(START_X_TRACKER, 0.0F);
         builder.add(START_Y_TRACKER, 0.0F);
         builder.add(START_Z_TRACKER, 0.0F);
@@ -103,6 +108,9 @@ public class WhirlwindEntity extends Entity implements SpellEntity.Spawned {
     @Override
     public void onTrackedDataSet(TrackedData<?> data) {
         super.onTrackedDataSet(data);
+        if (data.equals(SCALE_TRACKER)) {
+            this.calculateDimensions();
+        }
         if (!this.getWorld().isClient()) return;
         var rawSpellId = this.getDataTracker().get(SPELL_ID_TRACKER);
         if (rawSpellId != null && !rawSpellId.isEmpty()) {
@@ -134,6 +142,7 @@ public class WhirlwindEntity extends Entity implements SpellEntity.Spawned {
 
         if (nbt.containsUuid("Owner")) this.ownerUuid = nbt.getUuid("Owner");
         this.timeToLive = nbt.getInt("TimeToLive");
+        if (nbt.contains("Scale")) this.getDataTracker().set(SCALE_TRACKER, nbt.getFloat("Scale"));
         this.currentTick = nbt.getInt("CurrentTick");
         if (nbt.contains("MaxTravel")) this.maxTravelDistance = nbt.getFloat("MaxTravel");
 
@@ -178,6 +187,7 @@ public class WhirlwindEntity extends Entity implements SpellEntity.Spawned {
 
         if (this.ownerUuid != null) nbt.putUuid("Owner", this.ownerUuid);
         nbt.putInt("TimeToLive", this.timeToLive);
+        nbt.putFloat("Scale", this.getRenderScale());
         nbt.putInt("CurrentTick", this.currentTick);
         nbt.putFloat("MaxTravel", this.maxTravelDistance);
 
@@ -246,11 +256,13 @@ public class WhirlwindEntity extends Entity implements SpellEntity.Spawned {
 
     private void checkCollision() {
         var owner = this.getOwner();
-        if (owner == null) return;
+        if (owner == null || this.spellId == null) return;
+        var spell = SpellRegistry.from(this.getWorld()).getEntry(this.spellId).orElse(null);
+        if (spell == null) return;
 
-        Box searchBox = this.getBoundingBox().expand(1.0);
+        Box searchBox = this.getBoundingBox().expand(getRenderScale());
         PeriodicAreaImpact.apply(this.getWorld(), owner, this, searchBox,
-                Identifier.of(MOD_ID, "helper/wind_twister_impact"),
+                spell, deliveryContext,
                 entity -> {
                     if (entity == owner) return false;
                     if (!AllyHelper.canHurt(owner, entity)) return false;
@@ -275,6 +287,15 @@ public class WhirlwindEntity extends Entity implements SpellEntity.Spawned {
             }
         }
         return null;
+    }
+
+    public float getRenderScale() {
+        return this.getDataTracker().get(SCALE_TRACKER);
+    }
+
+    @Override
+    public EntityDimensions getDimensions(EntityPose pose) {
+        return super.getDimensions(pose).scaled(getRenderScale());
     }
 
     @Override

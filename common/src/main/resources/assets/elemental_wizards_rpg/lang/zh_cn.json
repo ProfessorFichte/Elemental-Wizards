@@ -106,7 +106,7 @@
     "spell.elemental_wizards_rpg.terra_stone_flesh.name": "石化肌肤",
     "spell.elemental_wizards_rpg.terra_stone_flesh.description": "提升护甲值与伤害抗性，生命全满时可使下次受到的伤害减半",
     "spell.elemental_wizards_rpg.terra_drip_circle.name": "钟乳石阵",
-    "spell.elemental_wizards_rpg.terra_drip_circle.description": "召唤两圈下坠的钟乳石，造成{damage}点土系伤害并附加流血效果",
+    "spell.elemental_wizards_rpg.terra_drip_circle.description": "在目标周围升起一圈石柱，没有目标时则围绕自身。圈内的敌人无法离开，触碰石柱会受到{damage}点伤害。",
     "spell.elemental_wizards_rpg.terra_earthquake.name": "地震术",
     "spell.elemental_wizards_rpg.terra_earthquake.description": "引发剧烈震动，造成{damage}点土系伤害，击飞目标并附加战栗效果",
     "spell.elemental_wizards_rpg.terra_shattering_stone.name": "碎石迸发",
