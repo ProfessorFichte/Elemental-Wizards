@@ -51,9 +51,8 @@ public class ModModelProvider extends FabricModelProvider {
         gen.writer.accept(modelId, () -> json);
     }
 
-    /// Held-staff display transforms. Kept in this mod's own namespace on purpose: parenting onto
-    /// `wizards:item/medium_staff` made every staff here render as the missing model whenever the
-    /// Wizards mod was absent (notably in the dev workspace, which does not ship it).
+    // Kept in this mod's own namespace,
+    // a parent from Wizards would turn every staff into the missing model without that mod.
     private static final String STAFF_BASE_MODEL = MOD_ID + ":item/medium_staff";
 
     private void generateStaffModel(ItemModelGenerator gen, Identifier itemId, String name) {
