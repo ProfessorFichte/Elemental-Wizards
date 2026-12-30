@@ -190,6 +190,6 @@
   "spell.elemental_wizards_rpg.wind_twister.name": "Twister",
   "spell.elemental_wizards_rpg.wind_updraft.description": "Create a powerful updraft that lifts enemies into the air, leaving them vulnerable while suspended and dealing {damage} damage.",
   "spell.elemental_wizards_rpg.wind_updraft.name": "Updraft",
-  "spell.elemental_wizards_rpg.wind_windfield.description": "Calls a field of strong wind that deals {damage} damage and reduces movement speed by {effect|elemental_wizards_rpg:windfield} for {effect_duration} sec.",
+  "spell.elemental_wizards_rpg.wind_windfield.description": "Calls a field of strong wind that deals {damage} damage and reduces movement speed by {slow} for {effect_duration} sec.",
   "spell.elemental_wizards_rpg.wind_windfield.name": "Windfield"
 }

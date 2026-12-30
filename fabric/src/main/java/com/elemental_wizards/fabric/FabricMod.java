@@ -8,6 +8,7 @@ import net.elemental_wizards_rpg.item.armor.Armors;
 import net.elemental_wizards_rpg.item.weapons.WeaponsRegister;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.fabricmc.fabric.api.object.builder.v1.trade.TradeOfferHelper;
@@ -19,6 +20,7 @@ import net.minecraft.item.ItemGroups;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
+import net.minecraft.village.VillagerProfession;
 import net.wizards.villager.WizardVillagers;
 
 public final class FabricMod implements ModInitializer {
@@ -39,11 +41,18 @@ public final class FabricMod implements ModInitializer {
     }
 
     private void registerWizardTrades() {
-        if (WizardVillagers.PROFESSION == null) {
-            return;
-        }
+        var merchant = Identifier.of("wizards", WizardVillagers.WIZARD_MERCHANT);
+        Registries.VILLAGER_PROFESSION.getOrEmpty(merchant).ifPresentOrElse(FabricMod::addWizardTrades, () ->
+                RegistryEntryAddedCallback.event(Registries.VILLAGER_PROFESSION).register((rawId, id, profession) -> {
+                    if (id.equals(merchant)) {
+                        addWizardTrades(profession);
+                    }
+                }));
+    }
+
+    private static void addWizardTrades(VillagerProfession profession) {
         WizardMerchantTrades.build().forEach((tier, factories) ->
-                TradeOfferHelper.registerVillagerOffers(WizardVillagers.PROFESSION, tier, list -> list.addAll(factories)));
+                TradeOfferHelper.registerVillagerOffers(profession, tier, list -> list.addAll(factories)));
     }
 
     private void registerBuiltinResourcePack() {

@@ -1384,9 +1384,7 @@ public class ElementalWizardSpells {
         knockUp.action.velocity.intent = SpellTarget.Intent.HARMFUL;
         bossImmuneDeny(knockUp);
 
-        var debuff = SpellBuilder.Impacts.effectSet(StatusEffects.SLOW_FALLING.getIdAsString(),1.0F,0);
-
-        spell.impacts = List.of(damage, knockUp, debuff);
+        spell.impacts = List.of(damage, knockUp);
 
         SpellBuilder.Cost.exhaust(spell, 0.3F);
         SpellBuilder.Cost.cooldown(spell, 8);
@@ -1500,10 +1498,7 @@ public class ElementalWizardSpells {
         var id = Identifier.of(MOD_ID, "wind_windfield");
         var title = "Windfield";
         var effect = ElementalEffects.WINDFIELD;
-        // FIXME: shows "-170%" instead of "-70%", because ADD_MULTIPLIED_TOTAL renders as value - 1.
-        // `Format.ABS` can't fix it, it is applied before that offset.
-        var description = "Calls a field of strong wind that deals {damage} damage and reduces movement speed by "
-                + TooltipTokens.effect(effect.id) + " for {effect_duration} sec.";
+        var description = "Calls a field of strong wind that deals {damage} damage and reduces movement speed by {slow} for {effect_duration} sec.";
 
         var spell = SpellBuilder.createSpellActive();
         spell.school = MoreSpellSchools.AIR;
@@ -2015,6 +2010,8 @@ public class ElementalWizardSpells {
 
     // Only call this from client init, the lambdas use client-only classes.
     public static void registerTooltipTokens() {
+        TooltipTokens.registerCustom(wind_windfield.id(), args -> args.description().replace("{slow}",
+                TooltipTokens.percent(Math.abs(ElementalEffects.WINDFIELD.config().firstModifier().value))));
         subSpellEstimate(aqua_healing_rain.id(), aqua_healing_rain_impact.id(), "{rain_damage}", "{rain_heal}");
         subSpellEstimate(terra_earthquake.id(), terra_earthquake_impact.id(), "{eq_damage}", null);
         subSpellEstimate(terra_earth_golem.id(), terra_earth_golem_spike_impact.id(), "{golem_spike_damage}", null);
